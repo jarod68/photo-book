@@ -22,6 +22,7 @@ const { VENDOR_FILES } = require('./services/vendor');
 const places   = require('./services/places');
 const notify   = require('./services/notify');
 const gpsPrivacy = require('./services/gps-privacy');
+const metrics    = require('./services/metrics');
 
 // Route modules
 const authRouter         = require('./routes/auth');
@@ -58,6 +59,9 @@ app.set('trust proxy', 1);
 // link — and the full address within the site, which the ← buttons rely on
 // (public/utils/back.js). helmet's default, no-referrer, would break both
 // those and the tile servers that ask for an origin.
+// Every request timed by route pattern (services/metrics.js, port METRICS_PORT).
+app.use(metrics.middleware());
+
 app.use(helmet({
   contentSecurityPolicy: { useDefaults: false, directives: csp.directives(path.join(__dirname, 'public')) },
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
@@ -328,6 +332,11 @@ function watchPhotosDir() {
 
 if (require.main === module) {
   errorLog.install();   // recent errors, shown in the admin System tab
+  metrics.setSources({
+    albums: () => library.listAlbums().then((a) => a.length),
+    pool:   () => database.db,
+  });
+  metrics.serve(Number(process.env.METRICS_PORT) || 9464);
   const server = app.listen(PORT, () => {
     console.log(`\n  360° Photo Viewer`);
     console.log(`  ➜  http://localhost:${PORT}`);

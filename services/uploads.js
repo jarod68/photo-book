@@ -86,6 +86,7 @@ function receive(req, res, albumPath) {
       uploadedFiles.push(f.filename);
     }
     preGenerateAll().catch(console.error);
+    require('./metrics').uploaded({ saved: uploadedFiles.length, duplicate: duplicates.length, skipped: skipped.length });
     res.json({ ok: true, count: uploadedFiles.length, files: uploadedFiles, renamed, duplicates, skipped });
     activity.log('photo_upload', { username: req.user?.username ?? null, ip: req.ip, details: { album: req.params.album, count: uploadedFiles.length, filenames: uploadedFiles } });
     // one digest per album once the uploads stop (services/notify.js)

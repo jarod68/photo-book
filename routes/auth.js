@@ -5,6 +5,7 @@ const express  = require('express');
 const auth     = require('../services/auth');
 const database = require('../services/database');
 const activity = require('../services/activity');
+const metrics  = require('../services/metrics');
 
 const router = express.Router();
 
@@ -26,6 +27,7 @@ router.post('/login', express.json(), async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: 'Missing credentials' });
   try {
     const user = await auth.checkPassword(username, password);
+    metrics.login(Boolean(user), 'password');
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     if (user.totpEnabled) return res.json({ mfa: true, ticket: mfa.issueTicket(user.id, 'password') });
     sessionCookie(res, await auth.createSession(user.id));
@@ -43,6 +45,7 @@ router.post('/login/code', express.json(), async (req, res) => {
   try {
     const { ticket, code } = req.body ?? {};
     const t = await mfa.redeemTicket(ticket, code);
+    metrics.login(Boolean(t), 'code');
     if (!t) return res.status(401).json({ error: 'Invalid code' });
     sessionCookie(res, await auth.createSession(t.userId));
     res.json({ ok: true });
@@ -81,6 +84,7 @@ router.get('/google/callback', async (req, res) => {
     if (!google.enabled() || req.query.error) return res.redirect('/login.html?sso=error');
     const identity = await google.finish(originOf(req), req.query, remembered);
     const userId = database.dbReady ? await google.accountFor(identity) : null;
+    metrics.login(Boolean(userId), 'google');
     if (!userId) {
       activity.log('login_failed', { username: null, ip: req.ip, details: { via: 'google', email: identity.email } });
       return res.redirect('/login.html?sso=unknown');
