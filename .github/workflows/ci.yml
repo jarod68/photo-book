@@ -212,11 +212,26 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0                          # the release tags, for the version
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
       - run: npm ci && npm run build
+      # The last release before this commit: "v1.4.0" on it, "v1.4.0+3" three
+      # commits later, empty before the first one (promote.yml creates them).
+      - name: Version
+        id: version
+        run: |
+          d="$(git describe --tags --match 'v[0-9]*' --long 2>/dev/null || true)"
+          v=""
+          if [ -n "$d" ]; then
+            tag="${d%-*-g*}"; n="${d#"$tag"-}"; n="${n%%-g*}"
+            v="$tag"; [ "$n" = 0 ] || v="$tag+$n"
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Version: ${v:-none}"
       - uses: docker/setup-qemu-action@v4        # emulation for the arm64 build
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
@@ -228,7 +243,9 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          build-args: GIT_SHA=${{ github.sha }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            GIT_VERSION=${{ steps.version.outputs.version }}
           tags: |
             jarod68/photo-book:sha-${{ github.sha }}
             jarod68/photo-book:qa

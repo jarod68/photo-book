@@ -18,9 +18,12 @@ COPY dist/server.js ./server.js
 COPY dist/public/   ./public/
 
 # Build stamp shown in a page corner (utils/build-tag.js), so a tester knows
-# which commit they are looking at (QA) before promoting it to prod.
+# which commit they are looking at (QA) before promoting it to prod, and the
+# release it follows (GIT_VERSION: "v1.4.0", or "v1.4.0+3" three commits
+# later; promote.yml adds public/release.json when it names a release).
 ARG GIT_SHA=dev
-RUN printf '{"sha":"%s"}\n' "$GIT_SHA" > public/version.json
+ARG GIT_VERSION=
+RUN printf '{"sha":"%s","version":"%s"}\n' "$GIT_SHA" "$GIT_VERSION" > public/version.json
 
 # Create volume mount points and transfer full ownership to the node user (uid 1000)
 # node_modules/ was created by root during npm ci — chown covers it too

@@ -19,6 +19,20 @@ function buildSha(root = path.join(__dirname, '..')) {
   catch { return 'dev'; }
 }
 
+/** @param {string} file */
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
+
+// The release version, "" if none: public/release.json, written when a commit
+// is promoted to prod under a version (promote.yml: "v1.4.0"), else what the
+// CI build knew (version.json: "v1.4.0+3", 3 commits after the last release).
+function buildVersion(root = path.join(__dirname, '..')) {
+  const release = readJson(path.join(root, 'public', 'release.json'))?.version;
+  if (release) return String(release);
+  return String(readJson(path.join(root, 'public', 'version.json'))?.version || '');
+}
+
 // Files and bytes under a directory (recursive). Cached for a few minutes:
 // the photo library can hold many thousands of files.
 const SIZE_TTL = 5 * 60 * 1000;
@@ -101,6 +115,7 @@ async function report({ maintenance } = {}) {
     uptime: Math.floor(process.uptime()),
     build: {
       sha:       buildSha(),
+      version:   buildVersion(),
       env:       process.env.APP_ENV || 'production',
       node:      process.version,
       startedAt: startedAt.toISOString(),
@@ -116,4 +131,4 @@ async function report({ maintenance } = {}) {
 
 function _clearSizeCache() { sizeCache.clear(); }
 
-module.exports = { report, buildSha, dirUsage, _clearSizeCache };
+module.exports = { report, buildSha, buildVersion, dirUsage, _clearSizeCache };

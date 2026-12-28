@@ -51,6 +51,18 @@ describe('system (F8)', () => {
     expect(system.buildSha(path.join(tmp, 'nowhere'))).toBe('dev');
   });
 
+  it("buildVersion : la release promue d'abord, sinon celle du build, sinon rien", () => {
+    write('rel/public/version.json', 0);
+    fs.writeFileSync(path.join(tmp, 'rel/public/version.json'), '{"sha":"abc1234","version":"v1.4.0+3"}');
+    expect(system.buildVersion(path.join(tmp, 'rel'))).toBe('v1.4.0+3');
+    fs.writeFileSync(path.join(tmp, 'rel/public/release.json'), '{"version":"v1.5.0"}');
+    expect(system.buildVersion(path.join(tmp, 'rel'))).toBe('v1.5.0');
+    write('old/public/version.json', 0);
+    fs.writeFileSync(path.join(tmp, 'old/public/version.json'), '{"sha":"abc1234"}');
+    expect(system.buildVersion(path.join(tmp, 'old'))).toBe('');
+    expect(system.buildVersion(path.join(tmp, 'nowhere'))).toBe('');
+  });
+
   it('report sans base : build, disque, volumes, erreurs récentes', async () => {
     errorLog.record(['boom']);
     const r = await system.report({ maintenance: { at: '2026-10-27T00:00:00Z', sessions: 2, shares: 0 } });

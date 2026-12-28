@@ -685,6 +685,7 @@ describe('GET /version.json', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ env: 'production' });
     expect(typeof res.body.sha).toBe('string');
+    expect(typeof res.body.version).toBe('string');
     expect(res.headers['cache-control']).toBe('no-store');
   });
 

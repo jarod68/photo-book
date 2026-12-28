@@ -24,6 +24,18 @@ describe('build-tag', () => {
     expect(document.title).toBe('Photo Book');
   });
 
+  it('shows the release version before the build', async () => {
+    serve({ sha: 'a8b1aa5a9ebaa7aac14a', version: 'v1.5.0', env: 'production' });
+    await run();
+    expect(document.querySelector('.build-tag').textContent).toBe('v1.5.0 · build a8b1aa5');
+  });
+
+  it('shows a build after a release, and QA, in that order', async () => {
+    serve({ sha: 'ebac94cf053b24b9a6f1', version: 'v1.5.0+3', env: 'qa' });
+    await run();
+    expect(document.querySelector('.build-tag').textContent).toBe('v1.5.0+3 · build ebac94c · QA');
+  });
+
   it('marks QA: tab title, top strip and badge', async () => {
     serve({ sha: 'ebac94cf053b24b9a6f1', env: 'qa' });
     await run();

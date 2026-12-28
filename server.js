@@ -137,9 +137,13 @@ app.use('/previews', albumAccessGuard(), express.static(PREVIEWS_DIR, {
 // baked into the image (public/version.json, written by the Docker build) and
 // APP_ENV ("qa" on the QA deployment; unset = production). Same image in QA and
 // prod, so the environment has to come from the server, not the file.
+// The release version ("v1.4.0", or "v1.4.0+3" for a build after it) comes
+// from the image too (system.buildVersion).
 const BUILD_SHA = system.buildSha(__dirname);
+const BUILD_VERSION = system.buildVersion(__dirname);
 app.get('/version.json', (_req, res) => {
-  res.set('Cache-Control', 'no-store').json({ sha: BUILD_SHA, env: process.env.APP_ENV || 'production' });
+  res.set('Cache-Control', 'no-store')
+    .json({ sha: BUILD_SHA, version: BUILD_VERSION, env: process.env.APP_ENV || 'production' });
 });
 
 // App assets: login.html is public; other HTML pages require auth.

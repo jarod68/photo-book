@@ -943,13 +943,15 @@ push main ─► CI: tests + coverage ─► Grype gate (High/Critical with a fi
                                                         │ Keel (polls every 2 min)
                                                         ▼
                                      QA   https://qa.book.holtz.fr   (deploy/photo-book-qa)
-"Promote to prod" (Actions, manual approval) ─► :latest = :sha-<commit>
+"Promote to prod" (Actions, manual approval) ─► :latest = :sha-<commit> (or :v1.5.0, a named release)
                                                         │ Keel
                                                         ▼
                                      prod https://book.holtz.fr      (deploy/photo-book, 1 replica)
 ```
 
-- The CI never pushes `:latest`. Check the commit shown in the bottom-left corner of QA (`build abc1234`), then run **Actions → Promote to prod** with that commit (empty = whatever `:qa` serves now) and approve it: the exact image tested on QA is re-tagged `:latest`, no rebuild. To roll back, run it with an older commit.
+- The CI never pushes `:latest`. Check the commit shown in the bottom-left corner of QA (`v1.4.0+3 · build abc1234`), then run **Actions → Promote to prod** with that commit as `ref` (empty = whatever `:qa` serves now) and approve it: the image tested on QA becomes `:latest`, no rebuild.
+- **Releases**: give `version` (semver, `v1.5.0`) to name the release. The commit gets the git tag `v1.5.0`, the image the Docker tag `:v1.5.0` (the tested image plus `public/release.json`, one file in its own layer), and the site shows `v1.5.0 · build abc1234`. Later QA builds show `v1.5.0+N`, N commits after it (`git describe`, in the CI).
+- **Promoting a tag**: `ref` = `v1.4.0` puts that release's own image back on `:latest` — the rollback path. An older commit works too.
 - **QA data**: its own PostgreSQL database and role (`photobook_qa`, selected with `POSTGRES_DB` / `POSTGRES_USER`) in the same PostgreSQL server; the **production photos mounted read-only** (QA can't upload, delete or modify them); its own preview / medium caches; no production Web Push keys (QA generates its own and only ever notifies its own subscribers). Its admin password is printed in the QA pod's log on first start.
 
 ## Running locally
